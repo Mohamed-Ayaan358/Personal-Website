@@ -188,6 +188,7 @@
 }
 @media(max-width:700px){
  .track .stage[data-view="console"]{grid-template-rows:minmax(0,1fr) var(--notes-height,30svh)}
+ .stage[data-view="console"] .copy{align-self:end;max-height:100%}
 }
 .stage[data-view="printer"]{position:relative}
 .stage[data-view="printer"] .copy{opacity:var(--caption-opacity)}
