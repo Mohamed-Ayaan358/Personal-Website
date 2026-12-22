@@ -10,7 +10,6 @@ const phase = (p,a,b) => T.MathUtils.smoothstep(p,a,b);
 export function mountRack(canvas, projects, posts, skills, examples) {
   const cableRadius=.031;
   const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
   renderer.setClearColor(0x18201f,0);
   renderer.toneMapping=T.ACESFilmicToneMapping;
   const world = new T.Scene();
@@ -695,11 +694,40 @@ export function mountRack(canvas, projects, posts, skills, examples) {
   canvas.addEventListener("pointermove",aim);
   canvas.addEventListener("pointerleave",aim);
   let animation=0;
-  let width=0,height=0;
+  let width=0,height=0,ratio=0,scrolling=false;
+  let ceiling=3,previous=0,slow=0,fast=0;
+  function setScrolling(value){
+    if(value===scrolling)return;
+    scrolling=value;
+    previous=slow=fast=0;
+  }
+  function resolution(w,h,animating){
+    const limit=Math.min(window.devicePixelRatio,Math.sqrt(4000000/(w*h)));
+    // Still scenes cost a single paint. Never carry a slow animation's cap into them.
+    if(!animating&&!scrolling){
+      previous=slow=fast=0;
+      return Math.min(limit,3);
+    }
+    const now=performance.now(),dt=now-previous;
+    // Ignore idle gaps and duplicate paints. Require sustained headroom to recover.
+    if(!previous||dt>250||document.hidden)slow=fast=0;
+    else if(dt>=5){
+      slow=dt>28?slow+1:Math.max(0,slow-1);
+      fast=dt<20?fast+1:0;
+      if(slow>=8){
+        ceiling=Math.max(1,ratio-.5);
+        slow=fast=0;
+      }else if(fast>=120){
+        ceiling=Math.min(3,ceiling+.5);
+        slow=fast=0;
+      }
+    }
+    previous=now;
+    return Math.min(limit,scrolling?2:3,ceiling);
+  }
   function render(p,noteIndex,pan=0,blade=-1,feed=0,drop=0,port=-1,connect=false) {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if (!w || !h) return;
-    if(w!==width||h!==height){width=w;height=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
     cancelAnimationFrame(animation);
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
     const active=pan>0&&pan<skills.length+1;
@@ -751,6 +779,12 @@ export function mountRack(canvas, projects, posts, skills, examples) {
       cord.morphTargetInfluences[0]=(-.07-plug.position.y)/.42;
       plug.position.z=.083+(-.07-plug.position.y)*.53;
     });
+    const nextRatio=resolution(w,h,parallax||moving);
+    if(w!==width||h!==height||ratio!==nextRatio){
+      width=w;height=h;ratio=nextRatio;
+      renderer.setDrawingBufferSize(w,h,ratio);
+      camera.aspect=w/h;camera.updateProjectionMatrix();
+    }
     if(parallax||moving)animation=requestAnimationFrame(()=>render(p,noteIndex,pan,blade,feed,drop,port,connect));
     paper.visible=feed>0;
     paper.userData.enabled=paper.visible&&drop<.15;
@@ -823,7 +857,7 @@ export function mountRack(canvas, projects, posts, skills, examples) {
     }else if(camera.view?.enabled)camera.clearViewOffset();
     renderer.render(world,camera);
   }
-  return {render,pick,flipBadge(){flipped=!flipped;},dispose(){
+  return {render,pick,setScrolling,flipBadge(){flipped=!flipped;},dispose(){
     canvas.removeEventListener("pointermove",aim);
     canvas.removeEventListener("pointerleave",aim);
     cancelAnimationFrame(animation);

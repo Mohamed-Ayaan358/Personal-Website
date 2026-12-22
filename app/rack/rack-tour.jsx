@@ -216,8 +216,18 @@ export default function RackTour({projects,posts}){
       if(alive){viewer.current=mountRack(canvas.current,projects,posts,skills,examples);update();}
     }).catch(()=>{if(alive)setGraphics(false);});
     const resize=new ResizeObserver(queue);resize.observe(canvas.current);
-    window.addEventListener("scroll",queue,{passive:true});motion.addEventListener("change",queue);update();
-    return ()=>{alive=false;cancelAnimationFrame(frame);resize.disconnect();window.removeEventListener("scroll",queue);motion.removeEventListener("change",queue);viewer.current?.dispose();viewer.current=null;};
+    let settle;
+    function onScroll(){
+      viewer.current?.setScrolling(true);
+      queue();
+      clearTimeout(settle);
+      settle=setTimeout(()=>{
+        viewer.current?.setScrolling(false);
+        queue();
+      },200);
+    }
+    window.addEventListener("scroll",onScroll,{passive:true});motion.addEventListener("change",queue);update();
+    return ()=>{alive=false;cancelAnimationFrame(frame);resize.disconnect();clearTimeout(settle);window.removeEventListener("scroll",onScroll);motion.removeEventListener("change",queue);viewer.current?.dispose();viewer.current=null;};
   },[projects,posts]);
   return <main id="top" className={styles.page} onClick={followPost}>
     <div ref={track} className={styles.track} style={{height:(1+tourLength)*100+"svh"}}><div className={styles.pin}>
