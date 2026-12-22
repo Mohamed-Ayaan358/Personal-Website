@@ -180,14 +180,38 @@ export function mountRack(canvas, projects, posts, skills, examples) {
   });
   const intake=coolingFan(first);
   let fanClock=0;
-  // Portfolio name tag clipped to the outer rail of the first rack.
+  // Rail-mounted shoulder pin. The loop sits in the groove behind the retaining cap.
+  const steel=new T.MeshStandardMaterial({color:0xc5d1ce,metalness:.55,roughness:.32});
+  const peg=new T.Group();
+  first.add(peg);
+  peg.position.set(1.085,2.79,.82);
+  peg.rotation.set(-.20,.18,0,"YXZ");
+  function pin(radius,length,z,finish){
+    const part=shape(peg,new T.CylinderGeometry(radius,radius,length,32),finish,0,0,z);
+    part.rotation.x=Math.PI/2;
+  }
+  pin(.113,.065,.022,material(black));
+  pin(.097,.045,.068,steel);
+  pin(.047,.53,.345,steel);
+  pin(.061,.025,.514,material(iron));
+  pin(.074,.043,.608,steel);
+  pin(.031,.004,.631,material(black));
+  box(peg,0,0,.635,.042,.009,.005,0x99a39e,.002).rotation.z=.55;
+  const hanger=new T.Group();
+  peg.add(hanger);
+  hanger.position.z=.557;
+  hanger.rotation.x=.20;
+  const cord=new T.CatmullRomCurve3([
+    V(-.021,-.333,0),V(-.088,-.164,0),V(-.085,-.035,0),
+    V(-.054,.044,0),V(0,.066,0),V(.054,.044,0),V(.085,-.035,0),
+    V(.088,-.164,0),V(.021,-.333,0)
+  ]);
+  shape(hanger,new T.TubeGeometry(cord,64,.019,12,false),material(0xff6d1c),0,0,0);
+  box(hanger,0,-.33,0,.112,.088,.076,black,.015);
+  shape(hanger,new T.CylinderGeometry(.028,.028,.075,16),steel,0,-.39,0);
   const badge=new T.Group();
-  first.add(badge);
-  badge.position.set(1.13,2.67,.99);
-  badge.rotation.set(0,.41,.16);
-  box(first,1.08,2.67,.90,.13,.095,.20,iron);
-  box(badge,0,-.21,0,.119,.47,.038,0xea6b29,.01);
-  box(badge,0,-.40,.02,.18,.16,.055,0xaeb9b3,.018);
+  hanger.add(badge);
+  box(badge,0,-.421,0,.164,.069,.095,0xb8c3be,.014);
   const badgeBody=box(badge,0,-1.04,0,.88,1.20,.057,black,.064);
   const card=document.createElement("canvas");
   card.width=512;card.height=704;
@@ -220,7 +244,10 @@ export function mountRack(canvas, projects, posts, skills, examples) {
   backMap.colorSpace=T.SRGBColorSpace;backMap.anisotropy=4;textures.push(backMap);
   shape(badge,new T.PlaneGeometry(.84,1.155),new T.MeshBasicMaterial({map:backMap,transparent:true,toneMapped:false}),0,-1.04,-.031).rotation.y=Math.PI;
   let flipped=false,turn=0,lastTurn=0;
-  box(badge,0,-.45,.052,.17,.09,.03,0xc4cec7,.014);
+  for(const side of [-1,1]){
+    box(badge,0,-.465,side*.039,.153,.082,.016,0xabb5af,.006);
+    shape(badge,new T.CylinderGeometry(.018,.018,.014,16),steel,0,-.46,side*.051).rotation.x=Math.PI/2;
+  }
   // A deep socket with four raised walls, a dark back and spring contacts.
   box(first,.43,1.29,.868,.52,.32,.03,0x070b0c);
   for(const side of [-1,1]){
@@ -756,7 +783,9 @@ export function mountRack(canvas, projects, posts, skills, examples) {
     const step=reduced?1:Math.min(.05,(now-lastTurn)/1000)/.68;
     lastTurn=now;
     turn+=clamp(goalTurn-turn,-step,step);
-    badge.rotation.y=.41+Math.PI*phase(turn,0,1);
+    const spin=phase(turn,0,1);
+    hanger.rotation.z=.055+(reduced?0:.048*Math.sin(2*Math.PI*spin));
+    badge.rotation.y=.11+Math.PI*spin;
     const inspecting=p>.45&&p<.801&&!reduced;
     pulseTime.value=inspecting?time:-1;
     const power=phase(p,0,.065);

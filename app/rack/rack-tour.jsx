@@ -230,7 +230,7 @@ export default function RackTour({projects,posts}){
     return ()=>{alive=false;cancelAnimationFrame(frame);resize.disconnect();clearTimeout(settle);window.removeEventListener("scroll",onScroll);motion.removeEventListener("change",queue);viewer.current?.dispose();viewer.current=null;};
   },[projects,posts]);
   return <main id="top" className={styles.page} onClick={followPost}>
-    <div ref={track} className={styles.track} style={{height:(1+tourLength)*100+"svh"}}><div className={styles.pin}>
+    <div ref={track} className={styles.track} style={{height:`calc(${tourLength*100}svh + 100dvh)`}}><div className={styles.pin}>
       {shellOpen?<form className={styles.shell} onSubmit={event=>{
         event.preventDefault();runCommand(event.currentTarget.elements.command.value);
       }}>
