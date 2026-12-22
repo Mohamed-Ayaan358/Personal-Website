@@ -243,7 +243,7 @@ export default function RackTour({projects,posts}){
         {unknown&&<small role="status">Choose a section below.</small>}
         <div>{Object.keys(commands).map(name=><button key={name} type="button" onClick={()=>runCommand(name)}>{name}</button>)}</div>
       </form>:<nav aria-label="Portfolio"><strong><button ref={launcher} className={styles.launcher}
-          title="Jump to section (⌘K / Ctrl K)" aria-label="Open command prompt" aria-keyshortcuts="Meta+K Control+K" onClick={()=>toggleShell(true)}>&gt;_</button>mayaan.site</strong><a href="#project-index">Projects</a><a href="#writing">Writing</a><a href="/resume">Résumé</a><a className={styles.simple} href="https://simple.mayaan.site/">Simple mode ↗</a></nav>}
+          title="Jump to section (⌘K / Ctrl K)" aria-label="Open command prompt" aria-keyshortcuts="Meta+K Control+K" onClick={()=>toggleShell(true)}>&gt;_</button>ION</strong><a href="#project-index">Projects</a><a href="#writing">Writing</a><a href="/resume">Résumé</a><a className={styles.simple} href="https://simple.mayaan.site/">Simple mode ↗</a></nav>}
       <div className={styles.stage} data-view={["rack","packet","console","skills","printer","printer"][stage]} data-side={index%2?"left":"right"}>
         <canvas ref={canvas} aria-label="3D portfolio tour"
           onPointerDown={event=>{
