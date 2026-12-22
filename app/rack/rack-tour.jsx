@@ -49,10 +49,12 @@ export default function RackTour({projects,posts}){
   const printerEnd=skillsStart+(skills.length+1)*.7+.85;
   const tourLength=printerEnd+1.14;
   const [shellOpen,setShellOpen]=useState(false);
-  const [unknown,setUnknown]=useState(false);
+  const [reply,setReply]=useState(null);
+  const prompt=useRef(null);
+  const recall=useRef({lines:[],at:0,draft:""});
   const launcher=useRef(null);
   function toggleShell(open){
-    setUnknown(false);
+    setReply(null);
     setShellOpen(open);
     if(!open)requestAnimationFrame(()=>launcher.current?.focus({preventScroll:true}));
   }
@@ -67,15 +69,60 @@ export default function RackTour({projects,posts}){
     return ()=>window.removeEventListener("keydown",shortcut);
   },[shellOpen]);
   const commands={home:0,projects:1.85,writing:readingStart+.1,skills:skillsStart+.7,resume:printerEnd-.1,contact:tourLength-.05};
-  function runCommand(value){
-    const name=value.trim().toLowerCase().replace(/^cd\s+/,"").replace(/^~?\//,"").replace(/\/$/,"")||"home";
-    if(!Object.hasOwn(commands,name)){setUnknown(true);return;}
+  function jumpTo(distance){
     toggleShell(false);
     requestAnimationFrame(()=>{
       const el=track.current;
+      if(!el)return;
       const step=(el.offsetHeight-el.firstElementChild.offsetHeight)/tourLength;
-      window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+commands[name]*step,behavior:"instant"});
+      window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+distance*step,behavior:"instant"});
     });
+  }
+  function recallCommand(event){
+    if(!["ArrowUp","ArrowDown"].includes(event.key))return;
+    const h=recall.current;
+    if(!h.lines.length)return;
+    event.preventDefault();
+    if(h.at===h.lines.length)h.draft=event.target.value;
+    h.at=Math.max(0,Math.min(h.lines.length,h.at+(event.key==="ArrowUp"?-1:1)));
+    event.target.value=h.lines[h.at]??h.draft;
+  }
+  function runCommand(raw){
+    const cmd=raw.trim().toLowerCase().replace(/\s+/g," ");
+    if(!cmd)return;
+    const h=recall.current;
+    h.lines=[...h.lines,cmd].slice(-30);
+    h.at=h.lines.length;h.draft="";
+    prompt.current.value="";
+    const respond=(text,items=[])=>setReply({cmd,text,items});
+    const actions=names=>names.map(name=>[name,name]);
+    if(cmd==="exit")return toggleShell(false);
+    if(cmd==="clear")return setReply(null);
+    if(cmd==="help")return respond("List sections with ls. Jump with cd skills. ↑ ↓ recall commands.",actions(["ls","ls projects","ls writing","whoami","history","clear","exit"]));
+    if(cmd==="whoami")return respond("Mohamed Ayaan · Software engineer in New York · Computer science at NYU",actions(["cd resume","cd contact"]));
+    if(cmd==="history")return respond(h.lines.slice(-6).join("  ·  "));
+    const parts=cmd.match(/^(ls|cd|open|cat)(?: (.*))?$/);
+    const op=parts?.[1]||"cd";
+    const path=(parts?parts[2]||"":cmd).replace(/^~?\//,"").replace(/\/$/,"");
+    const root=["",".","~","..","home"].includes(path);
+    const slugify=name=>name.toLowerCase().replace(/\./g,"").replace(/\s+/g,"-");
+    if(op==="ls"){
+      if(root)return respond("Choose a directory or type cd followed by its name.",Object.keys(commands).map(name=>[name+"/","cd "+name]));
+      if(path==="projects")return respond("Open a project in the cable.",projects.map(p=>[p.name,"open projects/"+slugify(p.name)]));
+      if(path==="writing")return respond("Read a field note.",posts.map(p=>[p.title,"cat writing/"+p.slug]));
+      if(path==="skills")return respond("Choose a rack.",skills.map(s=>[s.name,"cd skills/"+slugify(s.name)]));
+      if(Object.hasOwn(commands,path))return respond("Jump to "+path+".",actions(["cd "+path]));
+    }else{
+      if(root&&op==="cd")return jumpTo(0);
+      if(Object.hasOwn(commands,path))return jumpTo(commands[path]);
+      const i=projects.findIndex(p=>"projects/"+slugify(p.name)===path);
+      if(i>=0)return jumpTo(1.8+2*i/Math.max(1,projects.length-1));
+      const rack=skills.findIndex(s=>"skills/"+slugify(s.name)===path);
+      if(rack>=0)return jumpTo(skillsStart+(rack+1)*.7);
+      const post=posts.find(p=>"writing/"+p.slug===path);
+      if(post){toggleShell(false);location.hash="/blog/"+post.slug;return;}
+    }
+    respond("Unknown command or path. Try help.");
   }
   const [port,setPort]=useState(-1);
   function highlight(i,connect=false){
@@ -232,16 +279,19 @@ export default function RackTour({projects,posts}){
   return <main id="top" className={styles.page} onClick={followPost}>
     <div ref={track} className={styles.track} style={{height:`calc(${tourLength*100}svh + 100dvh)`}}><div className={styles.pin}>
       {shellOpen?<form className={styles.shell} onSubmit={event=>{
-        event.preventDefault();runCommand(event.currentTarget.elements.command.value);
+        event.preventDefault();runCommand(prompt.current.value);
       }}>
-        <div><label htmlFor="jump">~/ $</label>
-          <input id="jump" aria-label="Jump to section" name="command" autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false}
-            placeholder="cd projects" onChange={()=>setUnknown(false)}/>
-          <button type="submit">Go ↵</button>
+        <div><label htmlFor="jump">ion:~ $</label>
+          <input id="jump" ref={prompt} aria-label="Portfolio command" name="command" autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false}
+            maxLength={96} placeholder="ls or help" onKeyDown={recallCommand}/>
+          <button type="submit" aria-label="Run command">↵</button>
           <button type="button" aria-label="Close command prompt" onClick={()=>toggleShell(false)}>×</button>
         </div>
-        {unknown&&<small role="status">Choose a section below.</small>}
-        <div>{Object.keys(commands).map(name=><button key={name} type="button" onClick={()=>runCommand(name)}>{name}</button>)}</div>
+        <div className={styles.output} key={reply?.cmd||"start"} aria-live="polite">
+          {reply&&<small>$ {reply.cmd}　{reply.text}</small>}
+          {(reply?.items.length?reply.items:[["ls","ls"],["help","help"]]).map(([label,cmd])=>
+            <button key={cmd} type="button" title={cmd} onClick={()=>runCommand(cmd)}>{label}</button>)}
+        </div>
       </form>:<nav aria-label="Portfolio"><strong><button ref={launcher} className={styles.launcher}
           title="Jump to section (⌘K / Ctrl K)" aria-label="Open command prompt" aria-keyshortcuts="Meta+K Control+K" onClick={()=>toggleShell(true)}>&gt;_</button>ION</strong><a href="#project-index">Projects</a><a href="#writing">Writing</a><a href="/resume">Résumé</a><a className={styles.simple} href="https://simple.mayaan.site/">Simple mode ↗</a></nav>}
       <div className={styles.stage} data-view={["rack","packet","console","skills","printer","printer"][stage]} data-side={index%2?"left":"right"}>

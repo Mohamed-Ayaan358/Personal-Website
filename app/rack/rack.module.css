@@ -228,6 +228,12 @@
 .shell>div:last-child button{font-size:var(--label);color:inherit}
 .shell button:hover,.pin nav .launcher:hover{background:#ffffff15}
 @media(max-width:550px){
- .shell>div:last-child{display:grid;grid-template-columns:repeat(3,1fr)}
+
  .pin nav strong{white-space:nowrap}
 }
+
+.shell{flex:none}
+.shell .output{max-height:min(30dvh,220px);overflow:auto;overscroll-behavior:contain}
+.shell .output small{width:100%;overflow-wrap:anywhere;line-height:1.5;padding:4px 0}
+.shell .output button{min-height:44px;text-align:left;overflow-wrap:anywhere}
+.shell label{font-weight:600}
