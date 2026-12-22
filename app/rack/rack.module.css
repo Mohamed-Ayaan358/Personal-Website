@@ -245,6 +245,8 @@
 .stage[data-view="printer"] .resumeLinks a:first-child{background:#ffad78;color:#12201c;padding:0 16px;border-radius:6px;font-weight:600;text-decoration:none}
 .resumeLinks a:focus-visible{outline:2px solid #fff4df;outline-offset:3px}
 @media(max-width:700px){
- .stage[data-view="printer"] .copy{align-content:center;gap:8px}
+ .stage[data-view="printer"] .copy{animation:none;align-self:end;align-content:center;gap:8px}
+ .stage[data-view="skills"]{grid-template-rows:minmax(0,1fr) min(50svh,260px)}
+ .stage[data-view="skills"] .skillCaption{align-self:end;max-height:100%;gap:4px;padding-block:8px}
  .resumeLinks{flex-direction:column;align-items:flex-start}
 }
