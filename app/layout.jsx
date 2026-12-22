@@ -1,9 +1,9 @@
 import "./globals.css";
 import Script from "next/script";
 export const metadata = {
-  title: "Mohamed Ayaan — Your move.",
+  title: "Mohamed Ayaan — Software Engineer",
   description:
-    "Play through projects and writing in Mohamed Ayaan’s interactive portfolio.",
+    "Explore Mohamed Ayaan’s software projects, writing and experience in an interactive 3D server rack.",
 };
 export default function RootLayout({ children }) {
   return (
