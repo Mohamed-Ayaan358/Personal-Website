@@ -6,7 +6,7 @@ export const metadata = { title: "Writing — Mohamed Ayaan" };
 export default function Blog() {
   return (
     <BlogShell>
-      <p className="eyebrow">THE FULL READING DECK</p>
+      <p className="eyebrow">FIELD NOTES</p>
       <h1>Writing.</h1>
       <PostList posts={allPosts()} />
       <Newsletter />

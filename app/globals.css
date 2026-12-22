@@ -2053,3 +2053,7 @@ h1 em {
 .hand .card.return-slot { visibility: hidden; pointer-events: none; }
 .dealt-face.in-transit { position:fixed; left:0; top:0; z-index:100; background:#f1e7d2; border:1px solid #9c8d72; border-radius:10px; box-shadow:0 14px 22px #0002; pointer-events:none; }
 #project-status:empty { display:none; }
+
+.blog-shell .button{background:#17201e;color:#f4eddc}
+.blog-shell .button:hover:not(:disabled){background:#ffad78;color:#121918}
+.blog-nav a:first-child{margin-right:auto;font-weight:700;letter-spacing:-.07em}

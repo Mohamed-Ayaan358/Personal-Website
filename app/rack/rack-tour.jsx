@@ -44,7 +44,7 @@ const skills = [
   {name:"Human–Computer Interaction", rows:["Accessibility testing","Browser tooling","Interactive 3D"]}
 ];
 
-export default function RackTour({projects,posts}){
+export default function RackTour({projects,posts,startAtResume=false}){
   const skillsStart=readingStart+.45;
   const printerEnd=skillsStart+(skills.length+1)*.7+.85;
   const tourLength=printerEnd+1.14;
@@ -159,7 +159,7 @@ export default function RackTour({projects,posts}){
   }
   const track=useRef(null),canvas=useRef(null),viewer=useRef(null);
   const current=useRef({progress:0,index:0,note:0});
-  const [stage,setStage]=useState(0),[index,setIndex]=useState(0);
+  const [stage,setStage]=useState(startAtResume?4:0),[index,setIndex]=useState(0);
   const [captionIndex,setCaptionIndex]=useState(0);
   const [graphics,setGraphics]=useState(true);
   const [noteIndex,setNoteIndex]=useState(0);
@@ -273,9 +273,14 @@ export default function RackTour({projects,posts}){
         queue();
       },200);
     }
+    if(startAtResume&&!location.hash&&window.scrollY===0){
+      const el=track.current;
+      const unit=(el.offsetHeight-el.firstElementChild.offsetHeight)/tourLength;
+      window.scrollTo({top:commands.resume*unit,behavior:"instant"});
+    }
     window.addEventListener("scroll",onScroll,{passive:true});motion.addEventListener("change",queue);update();
     return ()=>{alive=false;cancelAnimationFrame(frame);resize.disconnect();clearTimeout(settle);window.removeEventListener("scroll",onScroll);motion.removeEventListener("change",queue);viewer.current?.dispose();viewer.current=null;};
-  },[projects,posts]);
+  },[projects,posts,startAtResume]);
   return <main id="top" className={styles.page} onClick={followPost}>
     <div ref={track} className={styles.track} style={{height:`calc(${tourLength*100}svh + 100dvh)`}}><div className={styles.pin}>
       {shellOpen?<form className={styles.shell} onSubmit={event=>{
@@ -293,7 +298,11 @@ export default function RackTour({projects,posts}){
             <button key={cmd} type="button" title={cmd} onClick={()=>runCommand(cmd)}>{label}</button>)}
         </div>
       </form>:<nav aria-label="Portfolio"><strong><button ref={launcher} className={styles.launcher}
-          title="Jump to section (⌘K / Ctrl K)" aria-label="Open command prompt" aria-keyshortcuts="Meta+K Control+K" onClick={()=>toggleShell(true)}>&gt;_</button>ION</strong><a href="#project-index">Projects</a><a href="#writing">Writing</a><a href="/resume">Résumé</a><a className={styles.simple} href="https://simple.mayaan.site/">Simple mode ↗</a></nav>}
+          title="Jump to section (⌘K / Ctrl K)" aria-label="Open command prompt" aria-keyshortcuts="Meta+K Control+K" onClick={()=>toggleShell(true)}>&gt;_</button><a href="#top" aria-label="ION home" className={styles.brand}>ION</a></strong><a href="#project-index">Projects</a><a href="#writing">Writing</a><a href="/resume" onClick={event=>{
+            if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+            event.preventDefault();
+            jumpTo(commands.resume);
+          }}>Résumé</a><a className={styles.simple} href="https://simple.mayaan.site/">Simple mode ↗</a></nav>}
       <div className={styles.stage} data-view={["rack","packet","console","skills","printer","printer"][stage]} data-side={index%2?"left":"right"}>
         <canvas ref={canvas} aria-label="3D portfolio tour"
           onPointerDown={event=>{
@@ -334,7 +343,10 @@ export default function RackTour({projects,posts}){
           <a href="#top" className={styles.back}>Back to top ↑</a>
         </section>:stage===4?<div className={styles.copy}>
           <small>Mohamed Ayaan</small><h1>Résumé</h1>
-          <a ref={resume} href="/Ayaan.pdf" download="Mohamed-Ayaan.pdf">Download PDF ↓</a>
+          <div className={styles.resumeLinks}>
+            <a ref={resume} href="/Ayaan.pdf" download="Mohamed-Ayaan.pdf">Download PDF ↓</a>
+            <a href="https://calendly.com/ayaanweb/anyone">Schedule a meeting ↗</a>
+          </div>
         </div>:stage===3?<div className={styles.skillCaption}>
           <h2>What I build with</h2>
           <div>
